@@ -59,9 +59,28 @@ save_scores:
 result_folder:
   - RESULTS/RESULTS_ADAPTIVE_
 
+# ---- Adaptive Reliability Weighting (ARW) extension ----
 adaptive:
   - True
-scorer_hdim:
-  - 32
+adapt_mode:
+  - reliability      # 'reliability' (ARW, parameter-free) or 'learned' (v1 scorer ablation)
+rel_criterion:
+  - cv               # 'cv' (std/mean), 'std' or 'mean'
+rel_momentum:
+  - 0.9
 tau_w:
   - 1.0
+weight_floor:
+  - 0.05
+warmup_epochs:
+  - 5
+scorer_hdim:
+  - 32
+learn_blend:
+  - 1.0
+distill_coef:
+  - 0.1
+entropy_coef:
+  - 0.01
+diversity_coef:
+  - 0.0

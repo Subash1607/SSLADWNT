@@ -15,6 +15,7 @@
 
 
 from config.base import Config
+from models.Losses import build_loss
 from torch.utils.data import DataLoader
 
 class runExperiment():
@@ -75,8 +76,14 @@ class runExperiment():
         else:
             scheduler = None
 
-        trainer = trainer_class(model, loss_function=loss_class(self.model_config['loss_temp']),
+        trainer = trainer_class(model, loss_function=build_loss(self.model_config),
                          device=self.model_config['device'])
+
+        # kept for callers that need the trained model / diagnostics
+        self.model = model
+        self.trainer = trainer
+        self.train_loader = train_loader
+        self.test_loader = test_loader
 
         val_loss,val_auc,test_auc,test_ap,test_f1,scores,labels = \
             trainer.train(train_loader=train_loader,

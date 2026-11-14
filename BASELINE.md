@@ -68,6 +68,21 @@ The baseline model was evaluated across all 6 NATOPS gesture classes in the one-
 
 ## 4. Current Status: Baseline vs. Extension
 
-- [x] **Fixed-$K$ NeuTraL-AD Baseline:** Verified and documented.
-- [ ] **Adaptive Neural Transformation Extension:** Not yet implemented.
-  - Future work will introduce transformation importance scoring, adaptive weighting in DCL, and transformation pruning/selection mechanisms without altering this baseline documentation.
+- [x] **Fixed-$K$ NeuTraL-AD Baseline:** Verified and documented. This file is the frozen
+      reference; the numbers above stay as they are so the extension is always compared
+      against the same benchmark.
+- [x] **Adaptive Neural Transformation Extension:** Implemented and measured.
+  - The v1 learnable `TransformationScorer` is available as an ablation
+    (`adapt_mode: learned`).
+  - The v2 contribution, **Adaptive Reliability Weighting (ARW)**, is the default of the
+    adaptive configs (`adapt_mode: reliability`).
+  - Headline, 3 seeds × 6 classes, strict protocol: **ARW 0.9474 vs baseline 0.9457
+    AUROC** (+0.18 pt, better in 10/18 runs, Wilcoxon `p = 0.19`), AP 0.9891 vs 0.9886
+    (`p = 0.088`). Small and not significant — the measured facts are in
+    [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md), including why (the label-free
+    reliability proxy is nearly uncorrelated with realised usefulness).
+  - See [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md) for the method, the measured
+    comparison against this baseline, the ablation table, and the slide plan.
+  - Every number in the comparison is produced by `experiments/run_experiment.py` and
+    `experiments/aggregate.py`, not by hand, so it can be regenerated on Colab with
+    [`colab/`](colab/README.md).

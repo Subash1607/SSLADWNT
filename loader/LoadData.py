@@ -17,7 +17,11 @@
 from .utils import *
 from .LoadTabular import *
 import torch
-import torchvision.datasets as dataset
+
+try:  # torchvision is only needed for the image datasets
+    import torchvision.datasets as dataset
+except ImportError:  # pragma: no cover - optional dependency
+    dataset = None
 
 def CIFAR10_feat(normal_class,path):
     trainset = torch.load(path+'trainset_2048.pt')
@@ -33,6 +37,8 @@ def CIFAR10_feat(normal_class,path):
     return train_clean,train_labels,test_data,test_labels
 
 def FMNIST_Dataset(normal_class,path):
+    if dataset is None:
+        raise ImportError("FMNIST_Dataset requires torchvision (pip install torchvision)")
     trainset = dataset.FashionMNIST(path, train=True, download=True)
     train_data = np.array(trainset.data)
     train_targets = np.array(trainset.targets)

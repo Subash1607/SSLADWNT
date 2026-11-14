@@ -162,7 +162,7 @@ from models.NeutralAD import SeqNeutralAD
 from models.SeqNets import SeqNets
 
 cfg_baseline = Config.from_dict(make_config(adaptive=False))
-model_baseline = SeqNeutralAD(SeqNets(), x_dim=(C, L), config=cfg_baseline).to(DEVICE)
+model_baseline = SeqNeutralAD(SeqNets(), x_dim=C, config=cfg_baseline).to(DEVICE)
 model_baseline.eval()
 
 x = torch.randn(B, C, L, device=DEVICE)
@@ -190,7 +190,7 @@ ok("No NaN/Inf in baseline representations")
 # ══════════════════════════════════════════════════════════════════════════════
 header("CHECK 4 — SeqNeutralAD: ADAPTIVE mode (adaptive=True)")
 cfg_adaptive = Config.from_dict(make_config(adaptive=True))
-model_adaptive = SeqNeutralAD(SeqNets(), x_dim=(C, L), config=cfg_adaptive).to(DEVICE)
+model_adaptive = SeqNeutralAD(SeqNets(), x_dim=C, config=cfg_adaptive).to(DEVICE)
 model_adaptive.eval()
 
 with torch.no_grad():
@@ -346,7 +346,7 @@ loader = DataLoader(ds, batch_size=8, shuffle=True, drop_last=True)
 
 from models.NeutralAD_trainer import NeutralAD_trainer
 
-model_mini  = SeqNeutralAD(SeqNets(), x_dim=(C, L), config=cfg_adaptive).to(DEVICE)
+model_mini  = SeqNeutralAD(SeqNets(), x_dim=C, config=cfg_adaptive).to(DEVICE)
 loss_mini   = DCL(temperature=0.1).to(DEVICE)
 trainer_mini = NeutralAD_trainer(model_mini, loss_mini, device=DEVICE)
 opt_mini = torch.optim.Adam(model_mini.parameters(), lr=1e-3, weight_decay=1e-5)
@@ -377,7 +377,7 @@ ok("Weight history has one entry per epoch")
 # CHECK 9 — Baseline mode mini loop (must behave identically to original)
 # ══════════════════════════════════════════════════════════════════════════════
 header("CHECK 9 — Baseline mode mini loop (adaptive=False)")
-model_base2  = SeqNeutralAD(SeqNets(), x_dim=(C, L), config=cfg_baseline).to(DEVICE)
+model_base2  = SeqNeutralAD(SeqNets(), x_dim=C, config=cfg_baseline).to(DEVICE)
 trainer_base = NeutralAD_trainer(model_base2, DCL(0.1).to(DEVICE), device=DEVICE)
 opt_base = torch.optim.Adam(model_base2.parameters(), lr=1e-3)
 

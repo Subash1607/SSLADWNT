@@ -61,6 +61,30 @@ The processed data of NATOPS, Epilepsy, and Racket_Sports are available under [D
 
 * Cifar10_feat is the last-layer features of Cifar 10 extracted by a ResNet152 pretrained on ImageNet. [Extract_img_features.py](Extract_img_features.py) is used to extract features.
 
+## Extension in this repository: Adaptive Reliability Weighting (ARW)
+
+Beyond the paper's fixed set of K learned transformations, this fork adds an adaptive
+weighting/selection layer and an experiment harness:
+
+* `models/AdaptiveModule.py` — `TransformationScorer` (original learnable scorer) and
+  `ReliabilityTracker` (the label-free reliability prior used by ARW).
+* `models/Losses.py` — `AdaptiveDCL`, which combines the K transformation terms with
+  weights that are detached from the contrastive objective, plus `build_loss(config)`.
+* `experiments/run_experiment.py` / `experiments/aggregate.py` — multi-seed runs with
+  per-transformation diagnostics, pruning curves, mean ± std and Wilcoxon tests.
+* `docs/IMPROVEMENTS.md` — the method, the measured comparison and the ablation study.
+* `colab/` — notebooks to reproduce every number on a free Colab GPU.
+
+```bash
+python -m experiments.run_experiment \
+    --config-file config_files/config_natops_adaptive.yml \
+    --dataset-name natops --tag arw_cv --seed 41 \
+    --set adapt_mode=reliability rel_criterion=cv
+python -m experiments.aggregate --runs-dir RESULTS/runs --compare baseline arw_cv
+```
+
+See [`colab/README.md`](colab/README.md).
+
 ## Citation
 If you use this work please cite
 ```

@@ -63,10 +63,16 @@ class SeqNeutralAD(nn.Module):
         self.device = config['device']
         self.z_dim = config['latent_dim']
         self.adaptive = config.get('adaptive', False)
-        if self.adaptive:
+
+        # adapt_mode:
+        #   'learned'     - learnable per-sample TransformationScorer (v1, kept for
+        #                   backward compatibility and for the ablation study)
+        #   'reliability' - parameter-free reliability weighting (v2 / ARW default)
+        self.adapt_mode = config.get('adapt_mode', 'learned') or 'learned'
+        if self.adaptive and self.adapt_mode == 'learned':
             from .AdaptiveModule import TransformationScorer
-            scorer_hdim = config.get('scorer_hdim', 32)
-            tau_w = config.get('tau_w', 1.0)
+            scorer_hdim = config.get('scorer_hdim', 32) or 32
+            tau_w = config.get('tau_w', 1.0) or 1.0
             self.scorer = TransformationScorer(
                 z_dim=self.z_dim,
                 num_trans=self.num_trans,
@@ -81,7 +87,13 @@ class SeqNeutralAD(nn.Module):
             return self.scorer(zs, verbose=verbose)
         raise ValueError("TransformationScorer is not initialized. Ensure 'adaptive: True' in config.")
 
-    def forward(self, x, return_weights=False):
+    def forward_parts(self, x, need_weights=False, need_views=False):
+        """Single forward pass returning the pieces needed by training/evaluation.
+
+        Returns a dict with 'z' (B, K+1, z_dim) and, when requested, 'scores'/'weights'
+        (only in adapt_mode='learned') and 'views' (B, K, C, L) for the diversity
+        regulariser.
+        """
         x = x.type(torch.FloatTensor).to(self.device)
 
         x_T = torch.empty(x.shape[0],self.num_trans,x.shape[1],x.shape[2]).to(x)
@@ -99,11 +111,24 @@ class SeqNeutralAD(nn.Module):
         zs = self.enc[0](x_cat.reshape(-1,x.shape[1],x.shape[2]))
         zs = zs.reshape(x.shape[0],self.num_trans+1,self.z_dim)
 
-        if return_weights and self.scorer is not None:
+        out = {'z': zs}
+        if need_weights:
+            if self.scorer is None:
+                raise ValueError(
+                    "return_weights/need_weights requires adapt_mode='learned' "
+                    f"(current adapt_mode='{self.adapt_mode}')."
+                )
             scores, weights = self.scorer(zs)
-            return zs, scores, weights
+            out['scores'], out['weights'] = scores, weights
+        if need_views:
+            out['views'] = x_T
+        return out
 
-        return zs
+    def forward(self, x, return_weights=False):
+        out = self.forward_parts(x, need_weights=return_weights)
+        if return_weights:
+            return out['z'], out['scores'], out['weights']
+        return out['z']
 
 class FeatNeutralAD(nn.Module):
     def __init__(self, model, x_dim,config):
